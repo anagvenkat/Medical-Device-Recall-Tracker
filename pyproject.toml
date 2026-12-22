@@ -1,0 +1,32 @@
+[project]
+name = "medical-device-recall-tracker"
+version = "0.1.0"
+description = "Checks a hospital's equipment list against FDA device recalls"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "httpx",
+    "jinja2",
+    "openpyxl",
+    "psycopg[binary]",
+    "python-multipart",
+    "rapidfuzz",
+    "sqlalchemy",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

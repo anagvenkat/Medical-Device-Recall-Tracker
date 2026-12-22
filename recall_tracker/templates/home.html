@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medical Device Recall Tracker</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Medical device recall tracker</h1>
+  <p>
+    {%- if check %}Last checked {{ "{:,}".format(check.recalls) }} FDA recalls on {{ check.finished.strftime("%b %d, %Y") }}
+    {%- else %}No FDA recalls downloaded yet{% endif -%}
+  </p>
+</header>
+<main>
+  {% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+  {% if uploaded %}
+  <div class="notice" role="status">
+    <p>Checked {{ devices }} devices from {{ uploaded }}.</p>
+    {% if skipped %}
+    <details><summary>{{ skipped | length }} rows were skipped</summary>
+      <ul>{% for note in skipped %}<li>{{ note }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <section class="top">
+    <dl>
+      <div><dt>devices on your list</dt><dd>{{ devices }}</dd></div>
+      <div><dt>likely affected</dt><dd>{{ affected }}</dd></div>
+    </dl>
+    <form action="/" method="post" enctype="multipart/form-data">
+      <label for="file">{{ "Replace your equipment list" if devices else "Upload your equipment list" }}</label>
+      <div class="row">
+        <input id="file" type="file" name="file" accept=".csv,.xlsx" required>
+        <button>Upload</button>
+      </div>
+      <p class="muted">CSV or Excel, with asset tag, manufacturer and device name.
+        <a href="/sample_inventory.csv">Download a made-up example</a></p>
+    </form>
+  </section>
+
+  {% if devices %}
+  <nav aria-label="Filter recalls">
+    <a href="/?show=likely{{ '&closed=true' if closed }}" {% if show != "possible" %}aria-current="page"{% endif %}>Likely matches <span>{{ likely }}</span></a>
+    <a href="/?show=possible{{ '&closed=true' if closed }}" {% if show == "possible" %}aria-current="page"{% endif %}>Possible matches <span>{{ possible }}</span></a>
+    <a class="closed" href="/?show={{ show | urlencode }}{{ '&closed=true' if not closed }}">{{ "Hide" if closed else "Show" }} finished recalls</a>
+  </nav>
+
+  {% for group in groups %}
+  {% set recall = group[0].recall %}
+  <article>
+    <div class="labels">
+      <span class="badge {{ recall.classification | lower | replace(' ', '-') }}">{{ recall.classification or "Not classified" }}</span>
+      <span>{{ classes.get(recall.classification, "") }}</span>
+      <span class="score">Match score {{ (group[0].score * 100) | round | int }} of 100</span>
+    </div>
+    <h2>{{ recall.product | truncate(140) }}</h2>
+    <p>{{ recall.reason | truncate(400) }}</p>
+    <p class="muted">{{ recall.firm }}
+      {%- if recall.reported %} · Reported {{ recall.reported.strftime("%b %d, %Y") }}{% endif %} · {{ recall.status }} ·
+      <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?start_search=1&recallnumber={{ recall.number | urlencode }}">FDA notice {{ recall.number }}</a></p>
+    <details>
+      <summary>{{ group | length }} of your devices</summary>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Asset tag</th><th>Device</th><th>Department</th><th>Why it matched</th></tr></thead>
+        <tbody>
+        {% for match in group %}
+          <tr>
+            <td>{{ match.device.asset_tag }}</td>
+            <td>{{ match.device.manufacturer }} {{ match.device.name }}
+              <span class="muted">{% if match.device.model %}Model {{ match.device.model }}{% endif %}{% if match.device.serial %} Serial {{ match.device.serial }}{% endif %}</span></td>
+            <td>{{ match.device.department }}</td>
+            <td>{% for reason in match.reasons %}<div>{{ reason }}</div>{% endfor %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </details>
+  </article>
+  {% else %}
+  <p class="empty">{% if check %}No {{ "possible" if show == "possible" else "likely" }} matches{{ "" if closed else " with recalls still under way" }}.{% else %}Run the daily check to download the FDA's recalls.{% endif %}</p>
+  {% endfor %}
+  {% if hidden %}<p class="empty"><a href="/?show={{ show | urlencode }}{{ '&closed=true' if closed }}&full=true">Show {{ hidden }} more recalls</a></p>{% endif %}
+  {% endif %}
+</main>
+<script>
+  // Checking a long list can take several seconds.
+  document.querySelector("form").addEventListener("submit", (event) => {
+    event.target.querySelector("button").textContent = "Checking…";
+  });
+</script>
+<footer>
+  <p>Matches are automatic and can be wrong or incomplete. Check each device against the FDA notice, and don't use this page alone to make decisions about patient care. Recall data comes from <a href="https://open.fda.gov/apis/device/enforcement/">openFDA</a>, which does not endorse this project.</p>
+</footer>
+</body>
+</html>

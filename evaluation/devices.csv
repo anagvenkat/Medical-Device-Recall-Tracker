@@ -1,0 +1,71 @@
+device,manufacturer,name,model,set
+D01,BD,Alaris PC Unit,8015,tuning
+D02,Carefusion,Alaris LVP pump module,8100,tuning
+D03,ICU Medical,Plum 360 infusion pump,30010,tuning
+D04,Baxter,Sigma Spectrum infusion pump,35700BAX2,tuning
+D05,Smiths Medical,Medfusion syringe pump,4000,tuning
+D06,Smiths Med,CADD Solis ambulatory pump,2110,tuning
+D07,B. Braun,Infusomat Space pump,8713051U,tuning
+D08,Philips,IntelliVue patient monitor,MX750,tuning
+D09,Philips Healthcare,Telemetry monitor,MX40,tuning
+D10,GE,Carescape patient monitor,B650,tuning
+D11,Physio Control,Lifepak defib,LIFEPAK 15,tuning
+D12,Physio-Control,AED,LIFEPAK CR2,tuning
+D13,Zoll,R Series defibrillator,,tuning
+D14,Philips,HeartStart XL+ defib/monitor,861290,tuning
+D15,Draeger,Evita ventilator,V500,tuning
+D16,Medtronic,Puritan Bennett ventilator,PB980,tuning
+D17,Hamilton Medical,Ventilator,HAMILTON-C6,tuning
+D18,Philips Respironics,Trilogy Evo vent,,tuning
+D19,Respironics,BiPAP ventilator,V60,tuning
+D20,GE Healthcare,Aisys CS2 anesthesia machine,1011-9000-000,tuning
+D21,Drager,Perseus anesthesia workstation,A500,tuning
+D22,GE Healthcare,Giraffe infant warmer,,tuning
+D23,Hill-Rom,Centrella Smart+ bed,P7900,tuning
+D24,Hillrom,Progressa ICU bed,P7500,tuning
+D25,Welch Allyn,Connex vital signs monitor,6800,tuning
+D26,Philips,Azurion angiography system,722079,tuning
+D27,Philips,Incisive CT scanner,728143,tuning
+D28,Siemens,Somatom go.Up CT,11061628,tuning
+D29,Siemens Healthineers,Mobilett Mira portable xray,,tuning
+D30,Philips,Ingenia Ambition 1.5T MRI,781356,tuning
+D31,GE,Signa Artist MRI 1.5T,,tuning
+D32,Philips,EPIQ ultrasound,EPIQ 7,tuning
+D33,Getinge,Cardiosave Hybrid balloon pump,,tuning
+D34,Datascope,Intra-aortic balloon pump,CS300,tuning
+D35,Abiomed,Impella controller,AIC,tuning
+D36,Abbott,HeartMate 3 LVAD,,tuning
+D37,Baxter,PrisMax dialysis machine,955626,tuning
+D38,Fresenius,Hemodialysis machine,2008T,tuning
+D39,Intuitive,da Vinci Xi surgical robot,IS4000,tuning
+D40,BD,Pyxis MedStation ES,323,tuning
+D41,GE Healthcare,LOGIQ E10 ultrasound,,tuning
+D42,Covidien,Valleylab FT10 generator,VLFT10GEN,tuning
+D43,Stryker,Power-PRO XT stretcher,6506,tuning
+D44,Bard,Arctic Sun temperature management,5000,tuning
+T01,Philips,Affiniti ultrasound,Affiniti 70,test
+T02,Siemens,Magnetom MRI,Sola,test
+T03,GE,Vivid echo machine,E95,test
+T04,GE OEC,Mobile C-arm,OEC Elite,test
+T05,Maquet,Servo-u ventilator,,test
+T06,Olympus,Bronchoscope,BF-Q190,test
+T07,Masimo,Rad-97 pulse oximeter,Rad-97,test
+T08,Steris,Amsco washer disinfector,7052HP,test
+T09,ASP,Sterrad sterilizer,100NX,test
+T10,Siemens,Artis Q floor angio,10848280,test
+T11,Philips,EarlyVue vitals monitor,VS30,test
+T12,Omnicell,IV automation station,,test
+T13,GE,Revolution CT,,test
+T14,Canon,Aquilion CT scanner,,test
+T15,Varian,Truebeam linear accelerator,,test
+T16,Elekta,Versa HD linac,,test
+T17,Hologic,Selenia Dimensions mammography,,test
+T18,Beckman,DxI immunoassay analyzer,DxI 9000,test
+T19,Roche,Cobas chemistry analyzer,cobas pro,test
+T20,Haemonetics,Plasma collection system,NexSys PCS,test
+T21,Stryker,Neptune waste management,Neptune 3,test
+T22,Fujifilm,Duodenoscope,ED-580XT,test
+T23,Mindray,Patient monitor,BeneVision N17,test
+T24,Nihon Kohden,Bedside monitor,,test
+T25,Karl Storz,Video laryngoscope,C-MAC,test
+T26,Boston Scientific,Rotablator console,Rotapro,test

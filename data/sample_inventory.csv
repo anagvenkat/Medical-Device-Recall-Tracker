@@ -1,0 +1,95 @@
+Asset Tag,Manufacturer,Device Name,Model Number,Serial Number,Department
+DEMO-1001,Beckman,DxI immunoassay analyzer,DxI 9000,MADEUP0001,Laboratory
+DEMO-1002,Baxter,Sigma Spectrum infusion pump,35700BAX2,MADEUP0002,ICU
+DEMO-1003,BD,Alaris PC Unit,8015,MADEUP0003,Medical-Surgical 5
+DEMO-1004,Hill-Rom,Centrella Smart+ bed,P7900,MADEUP0004,ICU
+DEMO-1005,Siemens Healthineers,Mobilett Mira portable xray,,MADEUP0005,Radiology
+DEMO-1006,B. Braun,Infusomat Space pump,8713051U,MADEUP0006,Recovery
+DEMO-1007,Philips,IntelliVue patient monitor,MX750,MADEUP0007,Recovery
+DEMO-1008,Fresenius,Hemodialysis machine,2008T,MADEUP0008,Dialysis
+DEMO-1009,Draeger,Evita ventilator,V500,MADEUP0009,Emergency
+DEMO-1010,Respironics,BiPAP ventilator,V60,MADEUP0010,Recovery
+DEMO-1011,GE Healthcare,Aisys CS2 anesthesia machine,1011-9000-000,MADEUP0011,Operating Room
+DEMO-1012,Carefusion,Alaris LVP pump module,8100,MADEUP0012,Recovery
+DEMO-1013,Philips Healthcare,Telemetry monitor,MX40,MADEUP0013,ICU
+DEMO-1014,Welch Allyn,Connex vital signs monitor,6800,MADEUP0014,ICU
+DEMO-1015,Baxter,Sigma Spectrum infusion pump,35700BAX2,MADEUP0015,ICU
+DEMO-1016,Welch Allyn,Connex vital signs monitor,6800,MADEUP0016,ICU
+DEMO-1017,GE,Carescape patient monitor,B650,MADEUP0017,Recovery
+DEMO-1018,Physio Control,Lifepak defib,LIFEPAK 15,MADEUP0018,Emergency
+DEMO-1019,ICU Medical,Plum 360 infusion pump,30010,MADEUP0019,ICU
+DEMO-1020,Stryker,Neptune waste management,Neptune 3,MADEUP0020,Operating Room
+DEMO-1021,Zoll,R Series defibrillator,,MADEUP0021,Emergency
+DEMO-1022,Philips,EPIQ ultrasound,EPIQ 7,MADEUP0022,Cardiology
+DEMO-1023,Carefusion,Alaris LVP pump module,8100,MADEUP0023,ICU
+DEMO-1024,BD,Pyxis MedStation ES,323,MADEUP0024,Pharmacy
+DEMO-1025,Olympus,Bronchoscope,BF-Q190,MADEUP0025,Pulmonology
+DEMO-1026,Respironics,BiPAP ventilator,V60,MADEUP0026,Recovery
+DEMO-1027,Hamilton Medical,Ventilator,HAMILTON-C6,MADEUP0027,Recovery
+DEMO-1028,GE Healthcare,LOGIQ E10 ultrasound,,MADEUP0028,Radiology
+DEMO-1029,Carefusion,Alaris LVP pump module,8100,MADEUP0029,Emergency
+DEMO-1030,Baxter,Sigma Spectrum infusion pump,35700BAX2,MADEUP0030,Medical-Surgical 7
+DEMO-1031,Bard,Arctic Sun temperature management,5000,MADEUP0031,Recovery
+DEMO-1032,BD,Alaris PC Unit,8015,MADEUP0032,Emergency
+DEMO-1033,Hill-Rom,Centrella Smart+ bed,P7900,MADEUP0033,Recovery
+DEMO-1034,B. Braun,Infusomat Space pump,8713051U,MADEUP0034,Emergency
+DEMO-1035,Baxter,Sigma Spectrum infusion pump,35700BAX2,MADEUP0035,ICU
+DEMO-1036,Philips,IntelliVue patient monitor,MX750,MADEUP0036,Recovery
+DEMO-1037,Steris,Amsco washer disinfector,7052HP,MADEUP0037,Sterile Processing
+DEMO-1038,Fresenius,Hemodialysis machine,2008T,MADEUP0038,Dialysis
+DEMO-1039,BD,Alaris PC Unit,8015,MADEUP0039,ICU
+DEMO-1040,Philips,Incisive CT scanner,728143,MADEUP0040,Radiology
+DEMO-1041,Philips,IntelliVue patient monitor,MX750,MADEUP0041,ICU
+DEMO-1042,Baxter,Sigma Spectrum infusion pump,35700BAX2,MADEUP0042,Emergency
+DEMO-1043,Carefusion,Alaris LVP pump module,8100,MADEUP0043,Recovery
+DEMO-1044,Getinge,Cardiosave Hybrid balloon pump,,MADEUP0044,Cath Lab
+DEMO-1045,Philips,IntelliVue patient monitor,MX750,MADEUP0045,Medical-Surgical 7
+DEMO-1046,Physio Control,Lifepak defib,LIFEPAK 15,MADEUP0046,Emergency
+DEMO-1047,Welch Allyn,Connex vital signs monitor,6800,MADEUP0047,Recovery
+DEMO-1048,Baxter,PrisMax dialysis machine,955626,MADEUP0048,ICU
+DEMO-1049,Smiths Med,CADD Solis ambulatory pump,2110,MADEUP0049,Recovery
+DEMO-1050,Hamilton Medical,Ventilator,HAMILTON-C6,MADEUP0050,Emergency
+DEMO-1051,Covidien,Valleylab FT10 generator,VLFT10GEN,MADEUP0051,Operating Room
+DEMO-1052,Smiths Medical,Medfusion syringe pump,4000,MADEUP0052,Medical-Surgical 7
+DEMO-1053,Drager,Perseus anesthesia workstation,A500,MADEUP0053,Operating Room
+DEMO-1054,GE Healthcare,Aisys CS2 anesthesia machine,1011-9000-000,MADEUP0054,Operating Room
+DEMO-1055,Getinge,Cardiosave Hybrid balloon pump,,MADEUP0055,Cath Lab
+DEMO-1056,Physio Control,Lifepak defib,LIFEPAK 15,MADEUP0056,Emergency
+DEMO-1057,Respironics,BiPAP ventilator,V60,MADEUP0057,Medical-Surgical 5
+DEMO-1058,Carefusion,Alaris LVP pump module,8100,MADEUP0058,ICU
+DEMO-1059,Medtronic,Puritan Bennett ventilator,PB980,MADEUP0059,Medical-Surgical 5
+DEMO-1060,BD,Alaris PC Unit,8015,MADEUP0060,Medical-Surgical 7
+DEMO-1061,Hologic,Selenia Dimensions mammography,,MADEUP0061,Radiology
+DEMO-1062,Fresenius,Hemodialysis machine,2008T,MADEUP0062,Dialysis
+DEMO-1063,Stryker,Power-PRO XT stretcher,6506,MADEUP0063,Emergency
+DEMO-1064,Smiths Medical,Medfusion syringe pump,4000,MADEUP0064,Recovery
+DEMO-1065,Datascope,Intra-aortic balloon pump,CS300,MADEUP0065,Cath Lab
+DEMO-1066,Smiths Medical,Medfusion syringe pump,4000,MADEUP0066,ICU
+DEMO-1067,GE Healthcare,Giraffe infant warmer,,MADEUP0067,NICU
+DEMO-1068,Siemens,Somatom go.Up CT,11061628,MADEUP0068,Radiology
+DEMO-1069,Baxter,Sigma Spectrum infusion pump,35700BAX2,MADEUP0069,Medical-Surgical 7
+DEMO-1070,Carefusion,Alaris LVP pump module,8100,MADEUP0070,ICU
+DEMO-1071,Physio Control,Lifepak defib,LIFEPAK 15,MADEUP0071,Emergency
+DEMO-1072,Hill-Rom,Centrella Smart+ bed,P7900,MADEUP0072,Recovery
+DEMO-1073,Hamilton Medical,Ventilator,HAMILTON-C6,MADEUP0073,Medical-Surgical 7
+DEMO-1074,ASP,Sterrad sterilizer,100NX,MADEUP0074,Sterile Processing
+DEMO-1075,Philips,Ingenia Ambition 1.5T MRI,781356,MADEUP0075,Radiology
+DEMO-1076,BD,Pyxis MedStation ES,323,MADEUP0076,Pharmacy
+DEMO-1077,Abiomed,Impella controller,AIC,MADEUP0077,Cath Lab
+DEMO-1078,Carefusion,Alaris LVP pump module,8100,MADEUP0078,Recovery
+DEMO-1079,BD,Pyxis MedStation ES,323,MADEUP0079,Pharmacy
+DEMO-1080,B. Braun,Infusomat Space pump,8713051U,MADEUP0080,ICU
+DEMO-1081,Philips,IntelliVue patient monitor,MX750,MADEUP0081,Emergency
+DEMO-1082,Physio-Control,AED,LIFEPAK CR2,MADEUP0082,Lobby
+DEMO-1083,Philips Respironics,Trilogy Evo vent,,MADEUP0083,ICU
+DEMO-1084,Hillrom,Progressa ICU bed,P7500,MADEUP0084,Emergency
+DEMO-1085,Abbott,HeartMate 3 LVAD,,MADEUP0085,Cardiology
+DEMO-1086,Welch Allyn,Connex vital signs monitor,6800,MADEUP0086,Medical-Surgical 5
+DEMO-1087,Philips,HeartStart XL+ defib/monitor,861290,MADEUP0087,Cardiology
+DEMO-1088,Hill-Rom,Centrella Smart+ bed,P7900,MADEUP0088,Emergency
+DEMO-1089,GE,Signa Artist MRI 1.5T,,MADEUP0089,Radiology
+DEMO-1090,GE OEC,Mobile C-arm,OEC Elite,MADEUP0090,Operating Room
+DEMO-1091,Philips,Azurion angiography system,722079,MADEUP0091,Cath Lab
+DEMO-1092,B. Braun,Infusomat Space pump,8713051U,MADEUP0092,ICU
+DEMO-1093,Intuitive,da Vinci Xi surgical robot,IS4000,MADEUP0093,Operating Room
+DEMO-1094,Carefusion,Alaris LVP pump module,8100,MADEUP0094,Medical-Surgical 5

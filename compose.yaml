@@ -1,0 +1,38 @@
+# The web page, the daily check and a PostgreSQL database, for running on one computer.
+x-app: &app
+  build: .
+  environment:
+    DATABASE_URL: postgresql+psycopg://recalls:recalls@db:5432/recalls
+  user: root # So that it can write to the outbox folder on your computer.
+  volumes:
+    - ./outbox:/app/outbox
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: recalls
+      POSTGRES_PASSWORD: recalls
+      POSTGRES_DB: recalls
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recalls"]
+      interval: 2s
+      retries: 30
+
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  daily:
+    <<: *app
+    command: sh -c "while true; do until python -m recall_tracker.daily; do sleep 60; done; sleep 86400; done"
+
+volumes:
+  database:
