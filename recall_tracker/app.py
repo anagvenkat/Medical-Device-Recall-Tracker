@@ -1,20 +1,23 @@
 """The web page."""
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import selectinload
 
-from .db import Base, Check, Device, Match, Recall, Session, engine
+from .db import Base, Check, Device, Match, Recall, Session, SetupError, engine
 from .inventory import PUBLIC_DEMO, SAMPLE, BadFile, read_inventory
 from .matching import LIKELY
 from .tracker import replace_devices, update_matches
 
+log = logging.getLogger("uvicorn.error")
 HERE = Path(__file__).parent
 MAX_UPLOAD = 5_000_000
 FIRST = 25  # How many recalls the page shows before "Show all".
@@ -27,13 +30,29 @@ CLASSES = {
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
+    try:
+        Base.metadata.create_all(engine)
+    except (SetupError, OperationalError) as error:
+        log.error("Starting without a database: %s", error)  # Each page explains the problem.
     yield
 
 
 app = FastAPI(title="Medical Device Recall Tracker", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(HERE / "templates")
+
+
+@app.exception_handler(SetupError)
+@app.exception_handler(OperationalError)
+def database_problem(request: Request, error: Exception):
+    log.error("Database problem: %s", error)
+    if isinstance(error, SetupError):
+        message = str(error)
+    elif "password authentication failed" in str(error):
+        message = "The database refused the password in DATABASE_URL."
+    else:
+        message = "The database could not be reached. Try again in a minute."
+    return PlainTextResponse(message, status_code=503)
 
 
 @app.get("/")

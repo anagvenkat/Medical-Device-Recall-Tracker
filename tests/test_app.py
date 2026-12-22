@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
 
 from recall_tracker import alerts, daily
 from recall_tracker import app as web
@@ -136,6 +137,25 @@ def test_public_demo_shows_the_sample_list_and_refuses_uploads(
     assert "HAMILTON-C6" in response.text
     assert "<form" not in response.text
     assert "s-maxage" in response.headers["cache-control"]
+
+
+@pytest.mark.parametrize(
+    ("address", "message"),
+    [
+        ("psql 'postgresql://user:secret@host/recalls'", "should start with postgresql://"),
+        ("postgresql://user:secret@host:port/recalls", "not a complete database address"),
+        ("postgresql://user:secret@127.0.0.1:1/recalls", "could not be reached"),
+    ],
+)
+def test_a_bad_database_address_is_explained_without_revealing_it(address, message, monkeypatch):
+    broken = connect(address)
+    monkeypatch.setattr(web, "engine", broken)
+    monkeypatch.setattr(web, "Session", sessionmaker(broken))
+    with TestClient(app) as client:
+        response = client.get("/")
+    assert response.status_code == 503
+    assert message in response.text
+    assert "secret" not in response.text
 
 
 def test_accepts_the_address_a_database_host_gives():
