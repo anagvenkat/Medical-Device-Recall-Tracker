@@ -3,7 +3,7 @@
 import os
 from datetime import date, datetime
 
-from sqlalchemy import JSON, ForeignKey, create_engine
+from sqlalchemy import JSON, Engine, ForeignKey, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 
@@ -30,7 +30,9 @@ class Recall(Base):
     number: Mapped[str] = mapped_column(primary_key=True)
     firm: Mapped[str]
     product: Mapped[str]
-    codes: Mapped[str]  # Free text: lots, serial numbers, sometimes model numbers.
+    # Free text: lots, serial numbers, sometimes model numbers. It is most of the database, so it
+    # is only read when something uses it.
+    codes: Mapped[str] = mapped_column(deferred=True)
     reason: Mapped[str]
     classification: Mapped[str]
     status: Mapped[str]
@@ -63,5 +65,17 @@ class Check(Base):
     recalls: Mapped[int]
 
 
-engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:///recalls.db"))
+def connect(url: str) -> Engine:
+    if not url.startswith("postgres"):
+        return create_engine(url)
+    # Hosts such as Neon give an address that starts with postgresql:// or postgres://.
+    address = url.split("://", 1)[1]
+    return create_engine(
+        f"postgresql+psycopg://{address}",
+        pool_pre_ping=True,  # Neon drops connections when it goes to sleep.
+        connect_args={"prepare_threshold": None},  # Its connection pooler needs this.
+    )
+
+
+engine = connect(os.environ.get("DATABASE_URL", "sqlite:///recalls.db"))
 Session = sessionmaker(engine)

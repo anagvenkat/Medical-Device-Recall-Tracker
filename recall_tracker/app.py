@@ -8,15 +8,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import selectinload
 
-from .db import Base, Check, Device, Match, Session, engine
-from .inventory import BadFile, read_inventory
+from .db import Base, Check, Device, Match, Recall, Session, engine
+from .inventory import PUBLIC_DEMO, SAMPLE, BadFile, read_inventory
 from .matching import LIKELY
-from .tracker import replace_devices
+from .tracker import replace_devices, update_matches
 
 HERE = Path(__file__).parent
-SAMPLE = HERE.parent / "data" / "sample_inventory.csv"
 MAX_UPLOAD = 5_000_000
 FIRST = 25  # How many recalls the page shows before "Show all".
 CLASSES = {
@@ -39,11 +38,17 @@ templates = Jinja2Templates(HERE / "templates")
 
 @app.get("/")
 def home(request: Request, show: str = "likely", closed: bool = False, full: bool = False):
-    return page(request, show, closed, full)
+    response = page(request, show, closed, full)
+    if PUBLIC_DEMO:
+        # The data changes once a day, so let the host reuse each page for six hours.
+        response.headers["Cache-Control"] = "public, s-maxage=21600"
+    return response
 
 
 @app.post("/")
 def upload(request: Request, file: UploadFile):
+    if PUBLIC_DEMO:
+        return page(request, error="Uploads are turned off on this public demo.", status_code=403)
     content = file.file.read(MAX_UPLOAD + 1)
     try:
         if len(content) > MAX_UPLOAD:
@@ -53,6 +58,8 @@ def upload(request: Request, file: UploadFile):
         return page(request, error=str(error), status_code=400)
     with Session.begin() as session:
         replace_devices(session, devices)
+        # The person is about to see these matches, so they don't need an email.
+        update_matches(session, session.scalars(select(Recall)).all(), email_new=False)
     return page(request, uploaded=file.filename, skipped=skipped)
 
 
@@ -63,7 +70,7 @@ def sample():
 
 def page(request, show="likely", closed=False, full=False, status_code=200, **message):
     with Session() as session:
-        query = select(Match).options(joinedload(Match.device), joinedload(Match.recall))
+        query = select(Match).options(selectinload(Match.device), selectinload(Match.recall))
         matches = list(session.scalars(query))
         if not closed:
             matches = [m for m in matches if m.recall.status == "Ongoing"]
@@ -82,6 +89,7 @@ def page(request, show="likely", closed=False, full=False, status_code=200, **me
             "devices": session.scalar(select(func.count()).select_from(Device)),
             "check": session.scalar(select(Check).order_by(Check.id.desc()).limit(1)),
             "classes": CLASSES,
+            "demo": PUBLIC_DEMO,
             **message,
         }
         return templates.TemplateResponse(request, "home.html", context, status_code=status_code)

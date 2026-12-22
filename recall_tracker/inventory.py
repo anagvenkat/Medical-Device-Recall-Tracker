@@ -2,11 +2,17 @@
 
 import csv
 import io
+import os
 import zipfile
+from pathlib import Path
 
 from openpyxl import load_workbook
 
 from .db import Device
+
+SAMPLE = Path(__file__).parent.parent / "data" / "sample_inventory.csv"
+# On a public site, show only the made-up list and accept no uploads.
+PUBLIC_DEMO = os.environ.get("PUBLIC_DEMO", "").lower() == "true"
 
 # The headings we accept for each field, because every hospital names them differently.
 HEADINGS = {

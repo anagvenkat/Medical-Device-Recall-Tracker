@@ -1,10 +1,11 @@
 """Saves equipment and recalls, and keeps the matches between them up to date."""
 
-from collections.abc import Iterable
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select
-from sqlalchemy.orm import Session, defer
+from sqlalchemy import delete, or_, select
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.orm import Session
 
 from .db import Check, Device, Match, Recall
 from .matching import Matcher
@@ -19,32 +20,35 @@ def replace_devices(session: Session, devices: list[Device]) -> None:
     for device in devices:
         session.merge(device)
     session.flush()
-    # The person who uploaded the list is about to see these, so they don't need an email.
-    update_matches(session, email_new=False)
 
 
-def save_recalls(session: Session, pages: Iterable[list[Recall]]) -> int:
-    """Saves new and changed recalls, then looks for new matches. Returns how many there were."""
-    total = 0
-    for page in pages:
-        numbers = [recall.number for recall in page]
-        # Loading a page's saved copies together saves merge from looking up each one.
-        saved = session.scalars(select(Recall).where(Recall.number.in_(numbers))).all()
-        for recall in page:
-            session.merge(recall)
-        session.flush()
-        total += len(page)
-        del saved
-        session.expunge_all()  # Some recalls list millions of serial numbers, so free the memory.
-    if total:
-        session.add(Check(finished=datetime.now(UTC).replace(tzinfo=None), recalls=total))
-        update_matches(session, email_new=True)
-    return total
+def save_recalls(session: Session, recalls: list[Recall]) -> None:
+    """Saves a full download from the FDA, and forgets recalls older than it covers."""
+    save_changes(session, recalls)
+    session.add(Check(finished=datetime.now(UTC).replace(tzinfo=None), recalls=len(recalls)))
+    update_matches(session, recalls, email_new=True)
+    if dates := [recall.reported for recall in recalls if recall.reported]:
+        session.execute(delete(Recall).where(Recall.reported < min(dates)))
 
 
-def update_matches(session: Session, email_new: bool) -> None:
-    # The codes column is most of the database, so it is only loaded for recalls that need it.
-    recalls = session.scalars(select(Recall).options(defer(Recall.codes))).all()
+def save_changes(session: Session, recalls: list[Recall]) -> None:
+    """Adds new recalls and updates changed ones.
+
+    The database does the comparing. Reading every saved recall back each day would be
+    about 6 GB a month, more than a free database host allows.
+    """
+    database = postgresql if session.get_bind().dialect.name == "postgresql" else sqlite
+    insert = database.insert(Recall)
+    columns = [column.name for column in Recall.__table__.columns]
+    new = {name: insert.excluded[name] for name in columns if name != "number"}
+    changed = or_(*(getattr(Recall, name).is_distinct_from(value) for name, value in new.items()))
+    session.execute(
+        insert.on_conflict_do_update(index_elements=["number"], set_=new, where=changed),
+        [{name: getattr(recall, name) for name in columns} for recall in recalls],
+    )
+
+
+def update_matches(session: Session, recalls: Sequence[Recall], email_new: bool) -> None:
     devices = session.scalars(select(Device)).all()
     matcher = Matcher(recalls, devices)
     old = {(m.asset_tag, m.recall_number): m for m in session.scalars(select(Match))}

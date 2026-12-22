@@ -1,9 +1,12 @@
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
-from recall_tracker import alerts
+from recall_tracker import alerts, daily
+from recall_tracker import app as web
 from recall_tracker.app import app
-from recall_tracker.db import Session
+from recall_tracker.db import Session, connect
 from recall_tracker.tracker import save_recalls
 
 LIST = b"tag,make,name,model\nA1,Acme,Infusion pump,FR200\nA2,Acme,Infusion pump,FR200\n"
@@ -29,7 +32,7 @@ def upload(client, content=LIST):
 def check(*recalls):
     """What the daily job does after downloading."""
     with Session.begin() as session:
-        save_recalls(session, [list(recalls)])
+        save_recalls(session, list(recalls))
     with Session.begin() as session:
         return alerts.send_alerts(session)
 
@@ -100,3 +103,41 @@ def test_failed_email_is_tried_again(client, make_recall, monkeypatch):
     monkeypatch.setattr(alerts, "deliver", emails.append)
     assert check(make_recall()) == 2
     assert len(emails) == 1
+
+
+def test_a_changed_recall_is_updated(client, make_recall):
+    upload(client)
+    check(make_recall())
+    check(make_recall(reason="The alarm may fail."))
+    text = client.get("/").text
+    assert "The alarm may fail." in text
+    assert "The battery may fail." not in text
+
+
+def test_recalls_older_than_the_download_are_forgotten(client, make_recall):
+    upload(client)
+    check(make_recall(number="Z-1", reported=date(2025, 5, 1)))
+    check(make_recall(number="Z-2", reported=date(2026, 5, 1)))
+    text = upload(client).text
+    assert "FDA notice Z-2" in text
+    assert "FDA notice Z-1" not in text
+
+
+def test_public_demo_shows_the_sample_list_and_refuses_uploads(
+    client, make_recall, monkeypatch, sent
+):
+    monkeypatch.setattr(web, "PUBLIC_DEMO", True)
+    monkeypatch.setattr(daily, "PUBLIC_DEMO", True)
+    recall = make_recall(firm="Hamilton Medical AG", product="Ventilator HAMILTON-C6")
+    monkeypatch.setattr(daily, "fetch_recalls", lambda client, today: [recall])
+    daily.main()
+    assert upload(client).status_code == 403
+    response = client.get("/")
+    assert "HAMILTON-C6" in response.text
+    assert "<form" not in response.text
+    assert "s-maxage" in response.headers["cache-control"]
+
+
+def test_accepts_the_address_a_database_host_gives():
+    url = connect("postgresql://user:secret@host.example/recalls?sslmode=require").url
+    assert (url.drivername, url.host) == ("postgresql+psycopg", "host.example")

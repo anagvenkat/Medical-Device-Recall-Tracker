@@ -2,7 +2,6 @@
 
 import os
 import re
-from collections.abc import Iterator
 from datetime import date, datetime
 
 import httpx
@@ -14,11 +13,12 @@ PAGE = 1000  # The most openFDA returns at once.
 YEARS = int(os.environ.get("RECALL_YEARS", "5"))
 
 
-def fetch_recalls(client: httpx.Client, today: date, years: int = YEARS) -> Iterator[list[Recall]]:
-    """Every device recall reported in the last few calendar years, a page at a time.
+def fetch_recalls(client: httpx.Client, today: date, years: int = YEARS) -> list[Recall]:
+    """Every device recall reported in the last few calendar years.
 
     It asks one year at a time because openFDA won't page past 26,000 results.
     """
+    found = {}
     for year in range(today.year - years + 1, today.year + 1):
         skip = 0
         while True:
@@ -35,10 +35,12 @@ def fetch_recalls(client: httpx.Client, today: date, years: int = YEARS) -> Iter
                 break
             response.raise_for_status()
             page = response.json()
-            yield [parse(record) for record in page["results"]]
+            for record in page["results"]:
+                found[record["recall_number"]] = parse(record)
             skip += PAGE
             if skip >= page["meta"]["results"]["total"]:
                 break
+    return list(found.values())
 
 
 def parse(record: dict) -> Recall:

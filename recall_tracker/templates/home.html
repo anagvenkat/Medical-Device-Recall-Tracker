@@ -29,9 +29,15 @@
 
   <section class="top">
     <dl>
-      <div><dt>devices on your list</dt><dd>{{ devices }}</dd></div>
+      <div><dt>devices on {{ 'the' if demo else 'your' }} list</dt><dd>{{ devices }}</dd></div>
       <div><dt>likely affected</dt><dd>{{ affected }}</dd></div>
     </dl>
+    {% if demo %}
+    <div class="demo">
+      <strong>This is a public demo</strong>
+      <p>The recalls are real and checked daily. The equipment list is <a href="/sample_inventory.csv">made up</a>, and was chosen to have plenty of recalls. To check your own list, <a href="https://github.com/anagvenkat/medical-device-recall-tracker">run it on your computer</a>.</p>
+    </div>
+    {% else %}
     <form action="/" method="post" enctype="multipart/form-data">
       <label for="file">{{ "Replace your equipment list" if devices else "Upload your equipment list" }}</label>
       <div class="row">
@@ -41,6 +47,7 @@
       <p class="muted">CSV or Excel, with asset tag, manufacturer and device name.
         <a href="/sample_inventory.csv">Download a made-up example</a></p>
     </form>
+    {% endif %}
   </section>
 
   {% if devices %}
@@ -64,7 +71,7 @@
       {%- if recall.reported %} · Reported {{ recall.reported.strftime("%b %d, %Y") }}{% endif %} · {{ recall.status }} ·
       <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?start_search=1&recallnumber={{ recall.number | urlencode }}">FDA notice {{ recall.number }}</a></p>
     <details>
-      <summary>{{ group | length }} of your devices</summary>
+      <summary>{{ group | length }} {{ 'of these devices' if demo else 'of your devices' }}</summary>
       <div class="scroll">
       <table>
         <thead><tr><th>Asset tag</th><th>Device</th><th>Department</th><th>Why it matched</th></tr></thead>
@@ -89,12 +96,14 @@
   {% if hidden %}<p class="empty"><a href="/?show={{ show | urlencode }}{{ '&closed=true' if closed }}&full=true">Show {{ hidden }} more recalls</a></p>{% endif %}
   {% endif %}
 </main>
+{% if not demo %}
 <script>
   // Checking a long list can take several seconds.
   document.querySelector("form").addEventListener("submit", (event) => {
     event.target.querySelector("button").textContent = "Checking…";
   });
 </script>
+{% endif %}
 <footer>
   <p>Matches are automatic and can be wrong or incomplete. Check each device against the FDA notice, and don't use this page alone to make decisions about patient care. Recall data comes from <a href="https://open.fda.gov/apis/device/enforcement/">openFDA</a>, which does not endorse this project.</p>
 </footer>

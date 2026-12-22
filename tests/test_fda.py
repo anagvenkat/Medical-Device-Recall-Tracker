@@ -28,7 +28,6 @@ def test_downloads_every_page_and_copes_with_an_empty_year():
         return httpx.Response(200, json={"meta": {"results": {"total": 1500}}, "results": results})
 
     client = httpx.Client(transport=httpx.MockTransport(answer))
-    pages = list(fetch_recalls(client, date(2030, 6, 1), years=2))
-    recalls = [recall for page in pages for recall in page]
+    recalls = fetch_recalls(client, date(2030, 6, 1), years=2)
     assert len(recalls) == 1500
     assert recalls[0].reported == date(2030, 1, 15)

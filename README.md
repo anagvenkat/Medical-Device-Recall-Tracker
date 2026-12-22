@@ -29,6 +29,19 @@ To run it with PostgreSQL and the daily job, use [Docker](https://www.docker.com
 docker compose up --build
 ```
 
+## Put it online
+
+The public version shows only the made-up equipment list and refuses uploads. It fits the free plans of [Neon](https://neon.com) for the database, GitHub Actions for the daily job, and [Vercel](https://vercel.com) for the page, whose free plan is for non-commercial use.
+
+1. Create a Neon project in the AWS US East 1 region, select **Connect** and copy the connection string. It contains a password, so only paste it into the two places below.
+2. In the GitHub repository, open **Settings > Secrets and variables > Actions** and add a repository secret named `DATABASE_URL` with that string.
+3. Open **Actions > Daily recall check** and select **Run workflow**. This fills the database.
+4. In Vercel, open <https://vercel.com/new> and import the repository. Under **Environment Variables**, add `DATABASE_URL` with the same string and `PUBLIC_DEMO` with `true`, then select **Deploy**.
+
+GitHub turns off scheduled jobs in a public repository after 60 days without activity. The Actions page then shows a button to turn the job back on.
+
+Neon's free plan allows 5 GB of traffic out of the database a month. The recalls list hundreds of megabytes of serial numbers, so the daily job sends them for the database to compare instead of reading them back, and Vercel reuses each page for up to six hours.
+
 ## Settings
 
 All are optional environment variables.
@@ -36,6 +49,7 @@ All are optional environment variables.
 | Name | What it does |
 | --- | --- |
 | `DATABASE_URL` | The database, such as `postgresql+psycopg://user:password@host/name` |
+| `PUBLIC_DEMO` | Set it to `true` to show only the made-up list and refuse uploads |
 | `RECALL_YEARS` | How many calendar years of recalls to download. The default is 5. |
 | `OPENFDA_API_KEY` | A free [openFDA key](https://open.fda.gov/apis/authentication/), for higher request limits |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | The mail server. It must support STARTTLS. |

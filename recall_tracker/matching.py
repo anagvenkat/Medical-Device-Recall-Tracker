@@ -13,6 +13,7 @@ If the recall lists the device's exact serial number, the score is 1. Otherwise 
 import math
 import re
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 
@@ -97,7 +98,7 @@ def same_firm(ours: str, theirs: str) -> bool:
 
 
 class Matcher:
-    def __init__(self, recalls: list[Recall], devices: list[Device]):
+    def __init__(self, recalls: Sequence[Recall], devices: Sequence[Device]):
         self.our_codes = {squeeze(code) for d in devices for code in (d.serial, d.model)}
         self.listed_codes = {}
         self.by_firm = defaultdict(list)
