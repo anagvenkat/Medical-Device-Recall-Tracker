@@ -1,5 +1,7 @@
 # Medical Device Recall Tracker
 
+**See it live: <https://medical-device-recall-tracker.vercel.app>**
+
 Upload a hospital's equipment list and see which devices the FDA has recalled, with the most dangerous recalls first. A daily job downloads the FDA's recalls again and emails staff when something they own is newly affected.
 
 Built with Python, FastAPI and PostgreSQL on the [openFDA device enforcement API](https://open.fda.gov/apis/device/enforcement/).
