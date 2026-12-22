@@ -49,7 +49,7 @@ All are optional environment variables.
 | Name | What it does |
 | --- | --- |
 | `DATABASE_URL` | The database, such as `postgresql+psycopg://user:password@host/name` |
-| `PUBLIC_DEMO` | Set it to `true` to show only the made-up list and refuse uploads |
+| `PUBLIC_DEMO` | Set it to `true` to show only the made-up list and refuse uploads. On Vercel this is already on, unless you set it to `false`. |
 | `RECALL_YEARS` | How many calendar years of recalls to download. The default is 5. |
 | `OPENFDA_API_KEY` | A free [openFDA key](https://open.fda.gov/apis/authentication/), for higher request limits |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | The mail server. It must support STARTTLS. |

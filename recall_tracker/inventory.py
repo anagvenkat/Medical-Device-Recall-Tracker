@@ -10,9 +10,16 @@ from openpyxl import load_workbook
 
 from .db import Device
 
+
+def is_on(setting: str, default: bool) -> bool:
+    value = setting.strip(" \t\r\n'\"").lower()
+    return default if value not in ("true", "false") else value == "true"
+
+
 SAMPLE = Path(__file__).parent.parent / "data" / "sample_inventory.csv"
 # On a public site, show only the made-up list and accept no uploads.
-PUBLIC_DEMO = os.environ.get("PUBLIC_DEMO", "").lower() == "true"
+# Vercel sites are public, so there it is on unless PUBLIC_DEMO is set to false.
+PUBLIC_DEMO = is_on(os.environ.get("PUBLIC_DEMO", ""), default="VERCEL" in os.environ)
 
 # The headings we accept for each field, because every hospital names them differently.
 HEADINGS = {

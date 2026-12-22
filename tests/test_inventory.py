@@ -3,7 +3,7 @@ import io
 import pytest
 from openpyxl import Workbook
 
-from recall_tracker.inventory import BadFile, read_inventory
+from recall_tracker.inventory import BadFile, is_on, read_inventory
 
 
 def test_reads_a_csv_with_the_hospitals_own_headings():
@@ -43,3 +43,14 @@ def test_says_which_rows_were_skipped():
 def test_rejects_files_it_cannot_use(name, content):
     with pytest.raises(BadFile):
         read_inventory(name, content)
+
+
+@pytest.mark.parametrize("setting", ["true", "True", " true ", '"true"'])
+def test_demo_setting_forgives_how_it_was_typed(setting):
+    assert is_on(setting, default=False)
+
+
+@pytest.mark.parametrize("setting", ["", "yes please"])
+def test_an_unclear_demo_setting_keeps_the_default(setting):
+    assert is_on(setting, default=True)
+    assert not is_on("false", default=True)
