@@ -46,13 +46,37 @@ def test_upload_shows_matching_recalls(client, make_recall):
     check(make_recall())
     text = upload(client).text
     assert "FlowRight infusion pump" in text
-    assert "2 of your devices" in text
+    assert "2 devices, 1 recall" in text
 
 
 def test_most_dangerous_recall_comes_first(client, make_recall):
     check(make_recall(number="Z-2", classification="Class II"), make_recall(number="Z-1"))
     text = upload(client).text
     assert text.index("FDA notice Z-1") < text.index("FDA notice Z-2")
+
+
+def test_recalls_are_grouped_by_device_with_the_most_dangerous_device_first(client, make_recall):
+    check(
+        make_recall(number="Z-1", classification="Class II"),
+        make_recall(number="Z-2", classification="Class II"),
+        make_recall(number="Z-3", product="Ventilator V500"),
+    )
+    text = upload(client, LIST + b"B1,Acme,Ventilator,V500\n").text
+    assert text.count("<article>") == 2
+    assert text.index("Acme Ventilator") < text.index("Acme Infusion pump")
+    assert "2 devices, 2 recalls" in text
+
+
+def test_shows_which_devices_a_recall_covers(client, make_recall):
+    # A1's serial number is listed, so only A1 is a likely match for this recall.
+    check(make_recall(product="Infusion set"), make_recall(number="Z-2"))
+    text = upload(
+        client,
+        b"tag,make,name,model,serial\nA1,Acme,Infusion pump,FR200,55001234\n"
+        b"A2,Acme,Infusion pump,FR200,99999999\n",
+    ).text
+    assert "Matches 1 of 2 devices" in text
+    assert "A1 scored 100 of 100" in text
 
 
 def test_finished_recalls_are_hidden_until_asked_for(client, make_recall):
@@ -65,7 +89,7 @@ def test_finished_recalls_are_hidden_until_asked_for(client, make_recall):
 def test_new_list_replaces_the_old_one(client, make_recall):
     check(make_recall())
     upload(client)
-    assert "1 of your devices" in upload(client, LIST.rsplit(b"A2", 1)[0]).text
+    assert "1 device, 1 recall" in upload(client, LIST.rsplit(b"A2", 1)[0]).text
 
 
 def test_bad_file_changes_nothing(client):

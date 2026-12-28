@@ -1,3 +1,35 @@
+{%- macro badge(name) -%}
+<span class="badge {{ name | lower | replace(' ', '-') }}">{{ name or "Not classified" }}</span>
+{%- endmacro -%}
+{%- macro sticker(device) -%}
+<li><strong>{{ device.asset_tag }}</strong>
+  {%- if device.department %}<span>{{ device.department }}</span>{% endif %}
+  {%- if device.serial %}<span>Serial {{ device.serial }}</span>{% endif %}</li>
+{%- endmacro -%}
+{%- macro notice(matches, device_count) -%}
+{%- set recall = matches[0].recall -%}
+<div class="recall">
+  {{ badge(recall.classification) }}
+  <div>
+    <p>{{ recall.reason | truncate(400) }}</p>
+    <p class="meta">
+      <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?start_search=1&recallnumber={{ recall.number | urlencode }}">FDA notice {{ recall.number }}</a>
+      {%- if recall.reported %}<span>Reported {{ recall.reported.strftime("%b %d, %Y") }}</span>{% endif %}
+      <span>{{ recall.status }}</span>
+      {%- if matches | length < device_count %}<span>Matches {{ matches | length }} of {{ device_count }} devices</span>{% endif %}</p>
+    <details>
+      <summary>Why it matched <span>score {{ (matches[0].score * 100) | round | int }} of 100</span></summary>
+      {% for match in matches %}{% if loop.changed(match.reasons) %}
+      <ul>
+        {% if matches | length < device_count or match.reasons != matches[-1].reasons or not loop.first %}<li>{{ match.asset_tag }} scored {{ (match.score * 100) | round | int }} of 100</li>{% endif %}
+        {% for reason in match.reasons %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+      {% endif %}{% endfor %}
+      <p>The FDA describes the product as: {{ recall.product }}</p>
+    </details>
+  </div>
+</div>
+{%- endmacro -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -18,9 +50,9 @@
   {% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
   {% if uploaded %}
   <div class="notice" role="status">
-    <p>Checked {{ devices }} devices from {{ uploaded }}.</p>
+    <p>Checked {{ devices }} device{{ "" if devices == 1 else "s" }} from {{ uploaded }}.</p>
     {% if skipped %}
-    <details><summary>{{ skipped | length }} rows were skipped</summary>
+    <details><summary>{{ skipped | length }} {{ "row was" if skipped | length == 1 else "rows were" }} skipped</summary>
       <ul>{% for note in skipped %}<li>{{ note }}</li>{% endfor %}</ul>
     </details>
     {% endif %}
@@ -57,43 +89,43 @@
     <a class="closed" href="/?show={{ show | urlencode }}{{ '&closed=true' if not closed }}">{{ "Hide" if closed else "Show" }} finished recalls</a>
   </nav>
 
+  {% if severity %}
+  <section class="severity" aria-label="Recalls by severity">
+    <div class="bar" aria-hidden="true">{% for name, count in severity %}<i class="{{ name | lower | replace(' ', '-') }}" style="flex-grow: {{ count }}"></i>{% endfor %}</div>
+    <ul>{% for name, count in severity %}
+      <li>{{ badge(name) }} <strong>{{ count }}</strong> <span>{{ classes.get(name, "The FDA has not rated it yet") }}</span></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   {% for group in groups %}
-  {% set recall = group[0].recall %}
+  {% set device = group.devices[0] %}
+  {% set count = group.devices | length %}
   <article>
-    <div class="labels">
-      <span class="badge {{ recall.classification | lower | replace(' ', '-') }}">{{ recall.classification or "Not classified" }}</span>
-      <span>{{ classes.get(recall.classification, "") }}</span>
-      <span class="score">Match score {{ (group[0].score * 100) | round | int }} of 100</span>
+    <div class="device">
+      <h2>{{ device.manufacturer }} {{ device.name }}</h2>
+      <p>{% if device.model %}Model {{ device.model }}{% else %}No model number on the list{% endif %}</p>
+      <p class="count">{{ count }} device{{ "" if count == 1 else "s" }}, {{ group.recalls | length }} recall{{ "" if group.recalls | length == 1 else "s" }}</p>
     </div>
-    <h2>{{ recall.product | truncate(140) }}</h2>
-    <p>{{ recall.reason | truncate(400) }}</p>
-    <p class="muted">{{ recall.firm }}
-      {%- if recall.reported %} · Reported {{ recall.reported.strftime("%b %d, %Y") }}{% endif %} · {{ recall.status }} ·
-      <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfres/res.cfm?start_search=1&recallnumber={{ recall.number | urlencode }}">FDA notice {{ recall.number }}</a></p>
-    <details>
-      <summary>{{ group | length }} {{ 'of these devices' if demo else 'of your devices' }}</summary>
-      <div class="scroll">
-      <table>
-        <thead><tr><th>Asset tag</th><th>Device</th><th>Department</th><th>Why it matched</th></tr></thead>
-        <tbody>
-        {% for match in group %}
-          <tr>
-            <td>{{ match.device.asset_tag }}</td>
-            <td>{{ match.device.manufacturer }} {{ match.device.name }}
-              <span class="muted">{% if match.device.model %}Model {{ match.device.model }}{% endif %}{% if match.device.serial %} Serial {{ match.device.serial }}{% endif %}</span></td>
-            <td>{{ match.device.department }}</td>
-            <td>{% for reason in match.reasons %}<div>{{ reason }}</div>{% endfor %}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      </div>
+    <ul class="tags">{% for device in group.devices[:tags] %}{{ sticker(device) }}{% endfor %}</ul>
+    {% if count > tags %}
+    <details class="more"><summary>{{ count - tags }} more device{{ "" if count - tags == 1 else "s" }}</summary>
+      <ul class="tags">{% for device in group.devices[tags:] %}{{ sticker(device) }}{% endfor %}</ul>
     </details>
+    {% endif %}
+    {{ notice(group.recalls[0], count) }}
+    {% if group.folded %}
+    <details class="more">
+      <summary>{{ group.recalls | length - 1 }} more recall{{ "" if group.recalls | length == 2 else "s" }}
+        <span>{% for name, number in group.folded %}{{ number }} {{ name or "not classified" }}{{ ", " if not loop.last }}{% endfor %}</span></summary>
+      {% for matches in group.recalls[1:] %}{{ notice(matches, count) }}{% endfor %}
+    </details>
+    {% endif %}
   </article>
   {% else %}
   <p class="empty">{% if check %}No {{ "possible" if show == "possible" else "likely" }} matches{{ "" if closed else " with recalls still under way" }}.{% else %}Run the daily check to download the FDA's recalls.{% endif %}</p>
   {% endfor %}
-  {% if hidden %}<p class="empty"><a href="/?show={{ show | urlencode }}{{ '&closed=true' if closed }}&full=true">Show {{ hidden }} more recalls</a></p>{% endif %}
+  {% if hidden %}<p class="next"><a href="/?show={{ show | urlencode }}{{ '&closed=true' if closed }}&full=true">Show {{ hidden }} more kinds of device</a></p>{% endif %}
   {% endif %}
 </main>
 {% if not demo %}

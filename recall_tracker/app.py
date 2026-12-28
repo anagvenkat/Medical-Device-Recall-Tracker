@@ -1,7 +1,10 @@
 """The web page."""
 
 import logging
+from collections import Counter
+from collections.abc import Iterable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import FastAPI, Request, UploadFile
@@ -20,7 +23,8 @@ from .tracker import replace_devices, update_matches
 log = logging.getLogger("uvicorn.error")
 HERE = Path(__file__).parent
 MAX_UPLOAD = 5_000_000
-FIRST = 25  # How many recalls the page shows before "Show all".
+FIRST = 12  # How many kinds of device the page shows before "Show more".
+TAGS = 8  # How many devices of one kind it shows before folding the rest.
 CLASSES = {
     "Class I": "Could cause serious harm or death",
     "Class II": "Could cause temporary or reversible harm",
@@ -96,33 +100,67 @@ def page(request, show="likely", closed=False, full=False, status_code=200, **me
         likely = [m for m in matches if m.score >= LIKELY]
         possible = [m for m in matches if m.score < LIKELY]
         shown = possible if show == "possible" else likely
-        groups = group_by_recall(shown)
+        groups = group_by_device(shown)
         context = {
             "groups": groups if full else groups[:FIRST],
             "hidden": 0 if full else max(len(groups) - FIRST, 0),
             "show": show,
             "closed": closed,
+            "severity": count_classes({m.recall_number: m.recall for m in shown}.values()),
             "likely": len({m.recall_number for m in likely}),
             "possible": len({m.recall_number for m in possible}),
             "affected": len({m.asset_tag for m in likely}),
             "devices": session.scalar(select(func.count()).select_from(Device)),
             "check": session.scalar(select(Check).order_by(Check.id.desc()).limit(1)),
             "classes": CLASSES,
+            "tags": TAGS,
             "demo": PUBLIC_DEMO,
             **message,
         }
         return templates.TemplateResponse(request, "home.html", context, status_code=status_code)
 
 
+@dataclass
+class DeviceGroup:
+    """Devices of the same make and model, and the recalls that may cover them."""
+
+    devices: list[Device]
+    recalls: list[list[Match]]  # The matches for each recall, most dangerous recall first.
+
+    @property
+    def folded(self) -> list[tuple[str, int]]:
+        """The classes of the recalls below the first, which the page keeps folded."""
+        return count_classes(matches[0].recall for matches in self.recalls[1:])
+
+
+def group_by_device(matches: list[Match]) -> list[DeviceGroup]:
+    """Starts with the device that has the most dangerous recall."""
+    kinds: dict[tuple, list[Match]] = {}
+    for match in matches:
+        device = match.device
+        kinds.setdefault((device.manufacturer, device.name, device.model), []).append(match)
+    groups = []
+    for kind in kinds.values():
+        devices = {match.asset_tag: match.device for match in kind}
+        groups.append(DeviceGroup([devices[tag] for tag in sorted(devices)], group_by_recall(kind)))
+    return sorted(groups, key=lambda group: danger(group.recalls[0]))
+
+
 def group_by_recall(matches: list[Match]) -> list[list[Match]]:
-    """The most dangerous recalls first, then the surest matches, then the newest."""
     groups: dict[str, list[Match]] = {}
     for match in sorted(matches, key=lambda m: (-m.score, m.asset_tag)):
         groups.setdefault(match.recall_number, []).append(match)
+    return sorted(groups.values(), key=danger)
 
-    def order(group):
-        recall = group[0].recall
-        newest_first = -recall.reported.toordinal() if recall.reported else 0
-        return (recall.classification or "Z", -group[0].score, newest_first, recall.number)
 
-    return sorted(groups.values(), key=order)
+def danger(matches: list[Match]) -> tuple:
+    """Sorts the most dangerous recalls first, then the surest matches, then the newest."""
+    recall = matches[0].recall
+    newest_first = -recall.reported.toordinal() if recall.reported else 0
+    return (recall.classification or "Z", -matches[0].score, newest_first, recall.number)
+
+
+def count_classes(recalls: Iterable[Recall]) -> list[tuple[str, int]]:
+    """How many recalls are in each class, most dangerous first."""
+    counts = Counter(recall.classification for recall in recalls)
+    return sorted(counts.items(), key=lambda item: item[0] or "Z")
