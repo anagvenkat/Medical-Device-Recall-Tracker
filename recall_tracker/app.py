@@ -25,6 +25,7 @@ HERE = Path(__file__).parent
 MAX_UPLOAD = 5_000_000
 FIRST = 12  # How many kinds of device the page shows before "Show more".
 TAGS = 8  # How many devices of one kind it shows before folding the rest.
+MAPPED = 300  # The longest list drawn as a map, with one square for each device.
 CLASSES = {
     "Class I": "Could cause serious harm or death",
     "Class II": "Could cause temporary or reversible harm",
@@ -101,6 +102,9 @@ def page(request, show="likely", closed=False, full=False, status_code=200, **me
         possible = [m for m in matches if m.score < LIKELY]
         shown = possible if show == "possible" else likely
         groups = group_by_device(shown)
+        count = session.scalar(select(func.count()).select_from(Device))
+        departments = map_departments(session, likely) if count <= MAPPED else []
+        worst = {name for _, cells in departments for _, name in cells}
         context = {
             "groups": groups if full else groups[:FIRST],
             "hidden": 0 if full else max(len(groups) - FIRST, 0),
@@ -110,7 +114,9 @@ def page(request, show="likely", closed=False, full=False, status_code=200, **me
             "likely": len({m.recall_number for m in likely}),
             "possible": len({m.recall_number for m in possible}),
             "affected": len({m.asset_tag for m in likely}),
-            "devices": session.scalar(select(func.count()).select_from(Device)),
+            "devices": count,
+            "departments": departments,
+            "key": sorted(worst, key=lambda name: name or "Z"),
             "check": session.scalar(select(Check).order_by(Check.id.desc()).limit(1)),
             "classes": CLASSES,
             "tags": TAGS,
@@ -118,6 +124,24 @@ def page(request, show="likely", closed=False, full=False, status_code=200, **me
             **message,
         }
         return templates.TemplateResponse(request, "home.html", context, status_code=status_code)
+
+
+def map_departments(session, matches: list[Match]) -> list[tuple[str, list[tuple[Device, str]]]]:
+    """Each department's devices with their worst recall class, or "" for no recall.
+
+    The largest department and the most dangerous recalls come first.
+    """
+    worst: dict[str, str] = {}
+    for match in matches:
+        name = match.recall.classification or "Not classified"
+        worst[match.asset_tag] = min(name, worst.get(match.asset_tag, name))
+    departments: dict[str, list[tuple[Device, str]]] = {}
+    for device in session.scalars(select(Device).order_by(Device.asset_tag)):
+        cell = (device, worst.get(device.asset_tag, ""))
+        departments.setdefault(device.department or "No department", []).append(cell)
+    for cells in departments.values():
+        cells.sort(key=lambda cell: cell[1] or "Z")
+    return sorted(departments.items(), key=lambda item: (-len(item[1]), item[0]))
 
 
 @dataclass

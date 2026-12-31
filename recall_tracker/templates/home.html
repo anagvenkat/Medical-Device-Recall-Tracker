@@ -1,10 +1,9 @@
 {%- macro badge(name) -%}
-<span class="badge {{ name | lower | replace(' ', '-') }}">{{ name or "Not classified" }}</span>
+<span class="class {{ name | lower | replace(' ', '-') }}">{{ name or "Not classified" }}</span>
 {%- endmacro -%}
 {%- macro sticker(device) -%}
 <li><strong>{{ device.asset_tag }}</strong>
-  {%- if device.department %}<span>{{ device.department }}</span>{% endif %}
-  {%- if device.serial %}<span>Serial {{ device.serial }}</span>{% endif %}</li>
+  <p>{{ device.department }}{% if device.serial %}<span>Serial {{ device.serial }}</span>{% endif %}</p></li>
 {%- endmacro -%}
 {%- macro notice(matches, device_count) -%}
 {%- set recall = matches[0].recall -%}
@@ -40,11 +39,47 @@
 </head>
 <body>
 <header>
-  <h1>Medical device recall tracker</h1>
-  <p>
-    {%- if check %}Last checked {{ "{:,}".format(check.recalls) }} FDA recalls on {{ check.finished.strftime("%b %d, %Y") }}
-    {%- else %}No FDA recalls downloaded yet{% endif -%}
-  </p>
+  <div class="bar">
+    <p class="name">Medical device recall tracker</p>
+    <p>
+      {%- if check %}Last checked {{ "{:,}".format(check.recalls) }} FDA recalls on {{ check.finished.strftime("%b %d, %Y") }}
+      {%- else %}No FDA recalls downloaded yet{% endif -%}
+    </p>
+  </div>
+  <div class="top{{ ' mapped' if departments }}">
+    <div class="intro">
+      <h1>
+        {%- if not devices %}Check a hospital's equipment against FDA recalls
+        {%- elif affected %}{{ affected }} of {{ devices }} device{{ "" if devices == 1 else "s" }} likely recalled
+        {%- else %}No likely recalls for {{ devices }} device{{ "" if devices == 1 else "s" }}{% endif -%}
+      </h1>
+      {% if demo %}
+      <p>This is a public demo. The recalls are real and checked daily. The equipment list is <a href="/sample_inventory.csv">made up</a>, and was chosen to have plenty of recalls. To check your own list, <a href="https://github.com/anagvenkat/medical-device-recall-tracker">run it on your computer</a>.</p>
+      {% else %}
+      <form action="/" method="post" enctype="multipart/form-data">
+        <label for="file">{{ "Replace your equipment list" if devices else "Upload your equipment list" }}</label>
+        <div class="row">
+          <input id="file" type="file" name="file" accept=".csv,.xlsx" required>
+          <button>Upload</button>
+        </div>
+        <p>CSV or Excel, with asset tag, manufacturer and device name.
+          <a href="/sample_inventory.csv">Download a made-up example</a></p>
+      </form>
+      {% endif %}
+    </div>
+    {% if departments %}
+    <section class="map" aria-label="Devices by department">
+      <ul class="departments">{% for name, cells in departments %}
+        <li><h2>{{ name }}</h2>
+          <p class="spoken">{{ cells | length }} device{{ "" if cells | length == 1 else "s" }}{% for worst, group in cells | groupby(1) %}, {{ group | length }} {{ worst or "with no likely recall" }}{% endfor %}</p>
+          <div class="cells" aria-hidden="true">{% for device, worst in cells %}<i class="{{ (worst or 'clear') | lower | replace(' ', '-') }}" title="{{ device.asset_tag }}, {{ device.manufacturer }} {{ device.name }}, {{ worst or 'no likely recall' }}"></i>{% endfor %}</div>
+        </li>{% endfor %}
+      </ul>
+      <p class="key">Each square is a device, colored by its worst likely recall
+        {% for name in key %}<span class="class {{ (name or 'clear') | lower | replace(' ', '-') }}">{{ name or "None" }}</span> {% endfor %}</p>
+    </section>
+    {% endif %}
+  </div>
 </header>
 <main>
   {% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
@@ -59,43 +94,17 @@
   </div>
   {% endif %}
 
-  <section class="top">
-    <dl>
-      <div><dt>devices on {{ 'the' if demo else 'your' }} list</dt><dd>{{ devices }}</dd></div>
-      <div><dt>likely affected</dt><dd>{{ affected }}</dd></div>
-    </dl>
-    {% if demo %}
-    <div class="demo">
-      <strong>This is a public demo</strong>
-      <p>The recalls are real and checked daily. The equipment list is <a href="/sample_inventory.csv">made up</a>, and was chosen to have plenty of recalls. To check your own list, <a href="https://github.com/anagvenkat/medical-device-recall-tracker">run it on your computer</a>.</p>
-    </div>
-    {% else %}
-    <form action="/" method="post" enctype="multipart/form-data">
-      <label for="file">{{ "Replace your equipment list" if devices else "Upload your equipment list" }}</label>
-      <div class="row">
-        <input id="file" type="file" name="file" accept=".csv,.xlsx" required>
-        <button>Upload</button>
-      </div>
-      <p class="muted">CSV or Excel, with asset tag, manufacturer and device name.
-        <a href="/sample_inventory.csv">Download a made-up example</a></p>
-    </form>
-    {% endif %}
-  </section>
-
   {% if devices %}
   <nav aria-label="Filter recalls">
     <a href="/?show=likely{{ '&closed=true' if closed }}" {% if show != "possible" %}aria-current="page"{% endif %}>Likely matches <span>{{ likely }}</span></a>
     <a href="/?show=possible{{ '&closed=true' if closed }}" {% if show == "possible" %}aria-current="page"{% endif %}>Possible matches <span>{{ possible }}</span></a>
     <a class="closed" href="/?show={{ show | urlencode }}{{ '&closed=true' if not closed }}">{{ "Hide" if closed else "Show" }} finished recalls</a>
   </nav>
-
+  <div class="sheet">
   {% if severity %}
-  <section class="severity" aria-label="Recalls by severity">
-    <div class="bar" aria-hidden="true">{% for name, count in severity %}<i class="{{ name | lower | replace(' ', '-') }}" style="flex-grow: {{ count }}"></i>{% endfor %}</div>
-    <ul>{% for name, count in severity %}
-      <li>{{ badge(name) }} <strong>{{ count }}</strong> <span>{{ classes.get(name, "The FDA has not rated it yet") }}</span></li>{% endfor %}
-    </ul>
-  </section>
+  <ul class="severity" aria-label="Recalls by severity">{% for name, count in severity %}
+    <li><strong>{{ count }}</strong> {{ badge(name) }} <span>{{ classes.get(name, "The FDA has not rated it yet") }}</span></li>{% endfor %}
+  </ul>
   {% endif %}
 
   {% for group in groups %}
@@ -105,14 +114,15 @@
     <div class="device">
       <h2>{{ device.manufacturer }} {{ device.name }}</h2>
       <p>{% if device.model %}Model {{ device.model }}{% else %}No model number on the list{% endif %}</p>
-      <p class="count">{{ count }} device{{ "" if count == 1 else "s" }}, {{ group.recalls | length }} recall{{ "" if group.recalls | length == 1 else "s" }}</p>
-    </div>
+      <p>{{ count }} device{{ "" if count == 1 else "s" }}, {{ group.recalls | length }} recall{{ "" if group.recalls | length == 1 else "s" }}</p>
     <ul class="tags">{% for device in group.devices[:tags] %}{{ sticker(device) }}{% endfor %}</ul>
     {% if count > tags %}
     <details class="more"><summary>{{ count - tags }} more device{{ "" if count - tags == 1 else "s" }}</summary>
       <ul class="tags">{% for device in group.devices[tags:] %}{{ sticker(device) }}{% endfor %}</ul>
     </details>
     {% endif %}
+    </div>
+    <div class="recalls">
     {{ notice(group.recalls[0], count) }}
     {% if group.folded %}
     <details class="more">
@@ -121,11 +131,13 @@
       {% for matches in group.recalls[1:] %}{{ notice(matches, count) }}{% endfor %}
     </details>
     {% endif %}
+    </div>
   </article>
   {% else %}
   <p class="empty">{% if check %}No {{ "possible" if show == "possible" else "likely" }} matches{{ "" if closed else " with recalls still under way" }}.{% else %}Run the daily check to download the FDA's recalls.{% endif %}</p>
   {% endfor %}
   {% if hidden %}<p class="next"><a href="/?show={{ show | urlencode }}{{ '&closed=true' if closed }}&full=true">Show {{ hidden }} more kinds of device</a></p>{% endif %}
+  </div>
   {% endif %}
 </main>
 {% if not demo %}

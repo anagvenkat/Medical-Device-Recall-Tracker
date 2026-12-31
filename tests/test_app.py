@@ -79,6 +79,23 @@ def test_shows_which_devices_a_recall_covers(client, make_recall):
     assert "A1 scored 100 of 100" in text
 
 
+def test_maps_each_department_by_its_devices_worst_recall(client, make_recall):
+    check(make_recall(number="Z-1", classification="Class II"), make_recall(number="Z-2"))
+    text = upload(
+        client,
+        b"tag,make,name,model,department\nA1,Acme,Infusion pump,FR200,ICU\n"
+        b"A2,Other,Bed,X9,ICU\nA3,Other,Bed,X9,\n",
+    ).text
+    assert "1 of 3 devices likely recalled" in text
+    assert "2 devices, 1 with no likely recall, 1 Class I<" in text
+    assert text.index("<h2>ICU</h2>") < text.index("<h2>No department</h2>")
+
+
+def test_long_lists_are_not_mapped(client, monkeypatch):
+    monkeypatch.setattr(web, "MAPPED", 1)
+    assert 'class="map"' not in upload(client).text
+
+
 def test_finished_recalls_are_hidden_until_asked_for(client, make_recall):
     check(make_recall(status="Terminated"))
     upload(client)
